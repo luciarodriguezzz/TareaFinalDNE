@@ -173,6 +173,51 @@ count(posts, anio)
 write_csv(posts, "reddit_posts_gist.csv")
 
 
+### 2.2. Comentarios
+
+# Se guardan los comentarios de las publicaciones anteriores y, además, los
+# comentarios de cualquier otro hilo que hablen de GIST.
+comentarios <- map(subreddits, function(sub) {
+
+  ids_hilos <- paste0("t3_", posts$id[tolower(posts$subreddit) == tolower(sub)])
+
+  lineas <- leer_lineas(paste0(carpeta, sub, "_comments.zst"),
+                        c("gist", "gists", "stromal", ids_hilos))
+
+  map_dfr(lineas, function(linea) {
+    x <- fromJSON(linea)
+    tibble(id          = x$id,
+           link_id     = x$link_id,
+           parent_id   = x$parent_id %||% NA,
+           created_utc = as.numeric(x$created_utc),
+           subreddit   = x$subreddit,
+           author      = x$author %||% NA,
+           flair       = x$author_flair_text %||% NA,   # en AskDocs indica si es médico
+           body        = x$body %||% "",
+           score       = as.numeric(x$score %||% NA))
+  })
+}, .progress = TRUE) |>
+  bind_rows()
+
+comentarios <- comentarios |>
+  mutate(id_post     = str_remove(link_id, "^t3_"),
+         en_hilo_gist = id_post %in% posts$id) |>
+  filter(en_hilo_gist | es_gist(body),
+         !body %in% c("[removed]", "[deleted]"),
+         !author %in% c("AutoModerator"),
+         !str_detect(author, "(?i)bot$")) |>
+  distinct(id, .keep_all = TRUE) |>
+  mutate(fecha = as_datetime(created_utc),
+         anio  = year(fecha)) |>
+  select(id, id_post, parent_id, fecha, anio, subreddit, flair, en_hilo_gist, body, score)
+
+nrow(comentarios)
+count(comentarios, subreddit, en_hilo_gist)
+
+write_csv(comentarios, "reddit_comentarios_gist.csv")
+
+
+
 
 ## 3. COLECTIVO GIST ESPAÑA (scraping del blog)
 
