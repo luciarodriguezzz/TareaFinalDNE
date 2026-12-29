@@ -115,7 +115,6 @@ anonimizar_reddit <- function(texto) {
     str_replace_all("\\S+@\\S+\\.\\w+", "[correo]") |>
     str_replace_all("\\b\\d{3}[ .-]?\\d{3}[ .-]?\\d{3,4}\\b", "[telefono]") |>
     str_replace_all("\\bu/[\\w-]+", "[usuario]") |>
-    str_replace_all("https?://\\S*(imgur|redd\\.it|reddit\\.com/r/\\w+/comments)[^\\s)\\]]*", "[enlace]") |>   # fotos y mensajes de los propios usuarios
     quitar_nombres(nombres_reddit)
 }
 
