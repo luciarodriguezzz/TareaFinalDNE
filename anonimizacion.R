@@ -115,6 +115,7 @@ anonimizar_reddit <- function(texto) {
     str_replace_all("\\S+@\\S+\\.\\w+", "[correo]") |>
     str_replace_all("\\b\\d{3}[ .-]?\\d{3}[ .-]?\\d{3,4}\\b", "[telefono]") |>
     str_replace_all("\\bu/[\\w-]+", "[usuario]") |>
+    str_replace_all("https?://\\S*(imgur|redd\\.it|reddit\\.com/r/\\w+/comments)[^\\s)\\]]*", "[enlace]") |>   # fotos y mensajes de los propios usuarios
     quitar_nombres(nombres_reddit)
 }
 
@@ -134,6 +135,22 @@ com_anon <- com |>
 colectivo_anon <- colectivo |>
   left_join(codigos, by = "id") |>
   mutate(texto = quitar_nombres(texto, nombres_blog))
+
+hilos <- unique(c(posts$id, com$id_post))
+
+posts_anon <- posts_anon |>
+  mutate(id_post = sprintf("hilo_%03d", match(id, hilos)),
+         id      = sprintf("post_%03d", row_number()),
+         fecha   = as_date(fecha))
+
+com_anon <- com_anon |>
+  mutate(id_post = sprintf("hilo_%03d", match(id_post, hilos)),
+         id      = sprintf("com_%04d", row_number()),
+         fecha   = as_date(fecha)) |>
+  select(-parent_id)
+
+colectivo_anon <- colectivo_anon |>
+  mutate(id = sprintf("blog_%03d", row_number()))
 
 # Comprobaciones: mensajes sin código (tiene que dar 0 en los tres) y número de personas
 
